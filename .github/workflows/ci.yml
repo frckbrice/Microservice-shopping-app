@@ -1,0 +1,123 @@
+name: CI/CD Pipeline
+
+on:
+    push:
+        branches: [main, develop]
+    pull_request:
+        branches: [main, develop]
+
+jobs:
+    build-java-services:
+        name: Build Java Services
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                service:
+                    [
+                        customer,
+                        order,
+                        payment,
+                        gateway,
+                        discovery,
+                        config-server,
+                    ]
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up JDK 17
+              uses: actions/setup-java@v4
+              with:
+                  java-version: "17"
+                  distribution: "temurin"
+                  cache: maven
+
+            - name: Build with Maven
+              working-directory: ./services/${{ matrix.service }}
+              run: mvn clean package -DskipTests
+
+            - name: Run Tests
+              working-directory: ./services/${{ matrix.service }}
+              run: mvn test
+
+            - name: Build Docker Image
+              working-directory: ./services/${{ matrix.service }}
+              run: docker build -t ${{ matrix.service }}-service:latest .
+
+    build-nodejs-service:
+        name: Build Node.js Service
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "18"
+                  cache: "npm"
+                  cache-dependency-path: ./services/notification-nodejs/package-lock.json
+
+            - name: Install dependencies
+              working-directory: ./services/notification-nodejs
+              run: npm ci
+
+            - name: Run linter
+              working-directory: ./services/notification-nodejs
+              run: npm run lint || true
+
+            - name: Run tests
+              working-directory: ./services/notification-nodejs
+              run: npm test || true
+
+            - name: Build Docker Image
+              working-directory: ./services/notification-nodejs
+              run: docker build -t notification-service:latest .
+
+    build-python-service:
+        name: Build Python Service
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+                  cache: "pip"
+                  cache-dependency-path: ./services/product-python/requirements.txt
+
+            - name: Install dependencies
+              working-directory: ./services/product-python
+              run: |
+                  python -m pip install --upgrade pip
+                  pip install -r requirements.txt
+
+            - name: Run linter
+              working-directory: ./services/product-python
+              run: |
+                  pip install flake8 black
+                  flake8 src/ || true
+                  black --check src/ || true
+
+            - name: Run tests
+              working-directory: ./services/product-python
+              run: |
+                  pip install pytest pytest-cov
+                  pytest --cov=src --cov-report=xml || true
+
+            - name: Build Docker Image
+              working-directory: ./services/product-python
+              run: docker build -t product-service:latest .
+
+    docker-compose-test:
+        name: Test Docker Compose
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Test docker-compose
+              run: |
+                  docker-compose config
+                  docker-compose build --no-cache

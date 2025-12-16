@@ -1,0 +1,59 @@
+language: en
+early_access: false
+reviews:
+  path_filters:
+    - "**/*.java"
+    - "**/*.js"
+    - "**/*.py"
+    - "**/*.yml"
+    - "**/*.yaml"
+    - "**/Dockerfile*"
+    - "**/docker-compose.yml"
+    - "**/package.json"
+    - "**/requirements.txt"
+    - "**/pom.xml"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  path_filters_ignore:
+    - "**/node_modules/**"
+    - "**/target/**"
+    - "**/__pycache__/**"
+    - "**/.venv/**"
+    - "**/venv/**"
+    - "**/dist/**"
+    - "**/build/**"
+    - "**/*.log"
+    - "**/.git/**"
+  auto_review:
+    enabled: true
+    base_branches:
+      - main
+      - develop
+  rules:
+    - name: "Security vulnerabilities"
+      type: security
+      enabled: true
+    - name: "Performance issues"
+      type: performance
+      enabled: true
+    - name: "Code quality"
+      type: code_quality
+      enabled: true
+    - name: "Best practices"
+      type: best_practices
+      enabled: true
+chat:
+  auto_reply: false
+  auto_review: false
+  path_filters:
+    - "**/*.java"
+    - "**/*.js"
+    - "**/*.py"
+    - "**/*.yml"
+    - "**/*.yaml"
+    - "**/Dockerfile*"
+    - "**/docker-compose.yml"
+
